@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ATEF — Taxi Touristique Tunisia</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --bg: #09101D;
+    --surface: #0F1A2E;
+    --surface-2: #15243F;
+    --gold: #E5C16C;
+    --gold-bright: #F3D78D;
+    --gold-dim: rgba(229, 193, 108, 0.24);
+    --text: #F7F4EC;
+    --muted: #A9B5CC;
+    --border: rgba(229, 193, 108, 0.28);
+    --danger: #E06C75;
+    --success: #67C29C;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at top, #13223D 0%, var(--bg) 65%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Naskh Arabic", Tahoma, sans-serif;
+    min-height: 100vh;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    background: rgba(9, 16, 29, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--gold);
+    font-size: 1.05rem;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--gold);
+    display: grid;
+    place-items: center;
+    background: var(--surface-2);
+    color: var(--gold-bright);
+    font-weight: 800;
+  }
+  .nav-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  button, select, input {
+    font-family: inherit;
+  }
+  .btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    touch-action: manipulation;
+  }
+  .btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+  .btn-gold {
+    background: linear-gradient(135deg, #E5C16C, #C99E3D);
+    color: #09101D;
+    border: none;
+    font-weight: 700;
+  }
+  .btn-gold:hover { filter: brightness(1.06); color: #09101D; }
+  .btn-exit {
+    background: rgba(224, 108, 117, 0.16);
+    border-color: var(--danger);
+    color: #FFD6DA;
+    font-weight: 700;
+  }
+  .btn-danger {
+    background: rgba(224, 108, 117, 0.14);
+    border-color: rgba(224, 108, 117, 0.55);
+    color: #FFAEB5;
+  }
+  .btn-success {
+    background: rgba(103, 194, 156, 0.15);
+    border-color: rgba(103, 194, 156, 0.55);
+    color: #A8F0D1;
+  }
+  .lang-switch {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .lang-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 11px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+  .lang-btn.active {
+    background: var(--gold);
+    color: #09101D;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 22px 16px 48px;
+  }
+  .card {
+    background: rgba(15, 26, 46, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  }
+  h1, h2, h3 {
+    margin: 0 0 12px;
+    color: var(--gold);
+  }
+  .subtitle {
+    color: var(--muted);
+    margin: 0 0 18px;
+    font-size: 0.95rem;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .field-wrap {
+    position: relative;
+    margin-bottom: 14px;
+  }
+  label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--gold-bright);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .input-box, .select-box {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.95rem;
+  }
+  .input-box:focus, .select-box:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+  .suggestions-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 650;
+    background: #0B1424;
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    max-height: 210px;
+    overflow-y: auto;
+    display: none;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  }
+  .suggestions-menu.open { display: block; }
+  .suggestion-item {
+    padding: 9px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(229, 193, 108, 0.12);
+    font-size: 0.9rem;
+  }
+  .suggestion-item:last-child { border-bottom: none; }
+  .suggestion-item:hover {
+    background: var(--surface-2);
+    color: var(--gold-bright);
+  }
+  .add-stop-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px dashed var(--gold);
+    background: rgba(229, 193, 108, 0.08);
+    color: var(--gold-bright);
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+    margin-bottom: 12px;
+  }
+  .add-stop-btn:hover { background: rgba(229, 193, 108, 0.16); }
+  .extra-stop-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .extra-stop-row .field-wrap { flex: 1; margin-bottom: 10px; }
+  .date-split {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .phone-digits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    direction: ltr;
+  }
+  .digit-input {
+    width: 38px;
+    height: 42px;
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 700;
+    background: var(--bg);
+    color: var(--gold-bright);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .digit-input:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+  #route-map {
+    width: 100%;
+    height: 360px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    z-index: 1;
+  }
+  .route-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--gold-bright);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .status-msg {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    min-height: 20px;
+  }
+  .error-text { color: #FF9BA3; }
+  .success-text { color: #92E6C1; }
+  .booking-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .booking-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .booking-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .pin-marker {
+    background: var(--gold);
+    color: #09101D;
+    border: 2px solid #09101D;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.85rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  }
+  .pw-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .pw-input-wrap .input-box {
+    padding-right: 44px;
+    padding-left: 44px;
+  }
+  .eye-toggle-btn {
+    position: absolute;
+    inset-inline-end: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--gold);
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+  }
+  .eye-toggle-btn:hover {
+    background: rgba(229, 193, 108, 0.14);
+    color: var(--gold-bright);
+  }
+  .hidden { display: none !important; }
+  .sync-bar {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">A</div>
+      <span id="brand-title">ATEF — Taxi Touristique Tunisia</span>
+    </div>
+    <div class="nav-group">
+      <button type="button" class="btn" id="admin-nav-btn">Admin</button>
+      <div class="lang-switch" aria-label="Language switcher">
+        <button type="button" class="lang-btn active" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="fr">FR</button>
+        <button type="button" class="lang-btn" data-lang="ar">العربية</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- BOOKING VIEW -->
+    <section id="booking-view">
+      <div class="card">
+        <h1 id="hero-title">Book Your Private Tourist Taxi</h1>
+        <p class="subtitle" id="hero-subtitle">Reliable point-to-point and multi-stop transfers across Tunisia with real-time road routing.</p>
+        <div class="sync-bar" id="cloud-sync-status">Cloud sync ready across devices.</div>
+
+        <form id="booking-form" novalidate>
+          <div class="grid-2">
+            <div>
+              <div class="field-wrap">
+                <label for="client-name" id="lbl-client-name">Full Name</label>
+                <input type="text" id="client-name" class="input-box" required />
+              </div>
+
+              <div class="field-wrap">
+                <label id="lbl-client-phone">Client WhatsApp Number</label>
+                <div class="row-2" style="grid-template-columns: 165px 1fr; gap: 10px; align-items: center;">
+                  <select id="client-country-code" class="select-box" aria-label="Country code">
+                    <option value="216" selected>🇹🇳 +216 (Tunisia)</option>
+                    <option value="33">🇫🇷 +33 (France)</option>
+                    <option value="39">🇮🇹 +39 (Italy)</option>
+                    <option value="49">🇩🇪 +49 (Germany)</option>
+                    <option value="44">🇬🇧 +44 (UK)</option>
+                    <option value="41">🇨🇭 +41 (Switzerland)</option>
+                    <option value="32">🇧🇪 +32 (Belgium)</option>
+                    <option value="34">🇪🇸 +34 (Spain)</option>
+                    <option value="1">🇺🇸 +1 (USA / Canada)</option>
+                    <option value="971">🇦🇪 +971 (UAE)</option>
+                    <option value="966">🇸🇦 +966 (Saudi Arabia)</option>
+                    <option value="213">🇩🇿 +213 (Algeria)</option>
+                    <option value="212">🇲🇦 +212 (Morocco)</option>
+                    <option value="20">🇪🇬 +20 (Egypt)</option>
+                    <option value="90">🇹🇷 +90 (Turkey)</option>
+                  </select>
+                  <div class="phone-digits" id="client-phone-digits"></div>
+                </div>
+              </div>
+
+              <div class="field-wrap">
+                <label id="lbl-flight-number" for="flight-number">Flight Number (Optional)</label>
+                <input type="text" id="flight-number" class="input-box" placeholder="e.g. TU720, AF1584" />
+              </div>
+
+              <div class="field-wrap">
+                <label id="lbl-date">Trip Date (Today or Later)</label>
+                <div class="date-split">
+                  <div>
+                    <label for="date-day" id="lbl-day">Day (1-31)</label>
+                    <select id="date-day" class="select-box"></select>
+                  </div>
+                  <div>
+                    <label for="date-month" id="lbl-month">Month (1-12)</label>
+                    <select id="date-month" class="select-box"></select>
+                  </div>
+                  <div>
+                    <label for="date-year" id="lbl-year">Year (2026-2100)</label>
+                    <select id="date-year" class="select-box"></select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-wrap">
+                <label for="trip-time" id="lbl-time">Pickup Time</label>
+                <input type="time" id="trip-time" class="input-box" value="09:00" />
+              </div>
+            </div>
+
+            <div>
+              <div class="field-wrap" id="departure-wrap">
+                <label for="departure-input" id="lbl-departure">Departure Location</label>
+                <input type="text" id="departure-input" class="input-box" autocomplete="off" />
+                <div class="suggestions-menu" id="departure-suggestions"></div>
+              </div>
+
+              <div class="field-wrap" id="destination-wrap">
+                <label for="destination-input" id="lbl-destination">Destination</label>
+                <input type="text" id="destination-input" class="input-box" autocomplete="off" />
+                <div class="suggestions-menu" id="destination-suggestions"></div>
+              </div>
+
+              <button type="button" class="add-stop-btn" id="add-stop-btn">+ Add Stop</button>
+              <div id="extra-stops-container"></div>
+            </div>
+          </div>
+
+          <div class="field-wrap">
+            <h3 id="map-heading">Interactive Route Map</h3>
+            <div id="route-map"></div>
+            <div class="route-meta">
+              <span class="pill" id="route-distance">Distance: —</span>
+              <span class="pill" id="route-duration">Estimated Time: —</span>
+              <span class="pill" id="route-mode">Route Mode: Standard Sequence</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-gold" id="submit-booking-btn">Confirm & Send via WhatsApp</button>
+          <div class="status-msg" id="booking-status"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ADMIN LOGIN / DASHBOARD VIEW -->
+    <section id="admin-view" class="hidden">
+      <div class="card" id="admin-login-card">
+        <h2 id="admin-login-title">Admin Access</h2>
+        <p class="subtitle" id="admin-login-desc">Enter your admin password to view incoming trips from any device.</p>
+        <div class="field-wrap">
+          <label for="admin-pass-input" id="lbl-admin-pass">Admin Password</label>
+          <div class="pw-input-wrap">
+            <input type="password" id="admin-pass-input" class="input-box" />
+            <button type="button" class="eye-toggle-btn" id="toggle-admin-pw-eye" aria-label="Show or hide password" title="Show / Hide">
+              <svg id="eye-closed-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+              <svg id="eye-open-svg" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-gold" id="admin-login-btn">Unlock Admin</button>
+        <div class="status-msg" id="admin-login-msg"></div>
+      </div>
+
+      <div id="admin-panel" class="hidden">
+        <div class="card">
+          <div class="booking-head">
+            <h2 id="admin-panel-title">Incoming Trip Bookings</h2>
+            <div class="nav-group">
+              <button type="button" class="btn" id="open-deleted-btn">Deleted (<span id="deleted-count">0</span>)</button>
+              <button type="button" class="btn" id="toggle-pw-box-btn">Change Password</button>
+            </div>
+          </div>
+
+          <div id="password-change-box" class="hidden" style="margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);">
+            <h3 id="pw-box-title">Update Admin Password</h3>
+            <div class="grid-2">
+              <div class="field-wrap">
+                <label for="current-pw-input" id="lbl-current-pw">Current Password</label>
+                <input type="password" id="current-pw-input" class="input-box" />
+              </div>
+              <div class="field-wrap">
+                <label for="new-pw-input" id="lbl-new-pw">New Password</label>
+                <input type="password" id="new-pw-input" class="input-box" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-gold" id="save-pw-btn">Save New Password</button>
+            <div class="status-msg" id="pw-status-msg"></div>
+          </div>
+
+          <div id="bookings-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DELETED BOOKINGS VIEW -->
+    <section id="deleted-view" class="hidden">
+      <div class="card">
+        <div class="booking-head">
+          <h2 id="deleted-page-title">Deleted Bookings</h2>
+          <button type="button" class="btn" id="back-to-admin-btn">Back to Bookings</button>
+        </div>
+        <div id="deleted-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const WHATSAPP_DISPATCH_PHONE = "21627123125";
+    const STORAGE_KEY = "atef_bookings_v1";
+    const PW_STORAGE_KEY = "atef_admin_pw_v1";
+    const DEFAULT_ADMIN_PW = "atef2026";
+
+    const LOCATIONS = [
+      { name: "Tunis Carthage Airport (TUN)", lat: 36.8510, lon: 10.2272 },
+      { name: "Tunis City Center", lat: 36.8065, lon: 10.1815 },
+      { name: "Sidi Bou Said", lat: 36.8687, lon: 10.3417 },
+      { name: "Carthage", lat: 36.8529, lon: 10.3233 },
+      { name: "La Marsa", lat: 36.8764, lon: 10.3253 },
+      { name: "Gammarth", lat: 36.9167, lon: 10.2833 },
+      { name: "Hammamet", lat: 36.4000, lon: 10.6167 },
+      { name: "Yasmine Hammamet", lat: 36.3736, lon: 10.5347 },
+      { name: "Nabeul", lat: 36.4561, lon: 10.7376 },
+      { name: "Sousse", lat: 35.8256, lon: 10.6369 },
+      { name: "Port El Kantaoui", lat: 35.8924, lon: 10.5944 },
+      { name: "Monastir Airport (MIR)", lat: 35.7581, lon: 10.7547 },
+      { name: "Monastir", lat: 35.7643, lon: 10.8113 },
+      { name: "Mahdia", lat: 35.5047, lon: 11.0622 },
+      { name: "Kairouan", lat: 35.6781, lon: 10.0963 },
+      { name: "El Jem", lat: 35.3000, lon: 10.7000 },
+      { name: "Sfax", lat: 34.7406, lon: 10.7603 },
+      { name: "Tozeur", lat: 33.9197, lon: 8.1335 },
+      { name: "Djerba-Zarzis Airport (DJE)", lat: 33.8750, lon: 10.7755 },
+      { name: "Houmt Souk, Djerba", lat: 33.8757, lon: 10.8575 },
+      { name: "Bizerte", lat: 37.2744, lon: 9.8739 },
+      { name: "Tabarka", lat: 36.9544, lon: 8.7580 }
+    ];
+
+    const I18N = {
+      en: {
+        brand: "ATEF — Taxi Touristique Tunisia",
+        adminBtn: "Admin",
+        exitBtn: "Exit",
+        heroTitle: "Book Your Private Tourist Taxi",
+        heroSubtitle: "Reliable point-to-point and multi-stop transfers across Tunisia with real-time road routing.",
+        lblClientName: "Full Name",
+        lblClientPhone: "Client WhatsApp Number",
+        lblFlightNumber: "Flight Number (Optional)",
+        lblDate: "Trip Date (Today or Later)",
+        lblDay: "Day (1-31)",
+        lblMonth: "Month (1-12)",
+        lblYear: "Year (2026-2100)",
+        lblTime: "Pickup Time",
+        lblDeparture: "Departure Location",
+        lblDestination: "Destination",
+        addStop: "+ Add Stop",
+        stopPlaceholder: "Extra stop location",
+        mapHeading: "Interactive Route Map",
+        distancePrefix: "Distance: ",
+        durationPrefix: "Estimated Time: ",
+        modeStandard: "Route Mode: Standard Sequence",
+        modeShortest: "Route Mode: Automatic Shortest Route (3+ stops)",
+        submitBooking: "Confirm & Send via WhatsApp",
+        adminLoginTitle: "Admin Access",
+        adminLoginDesc: "Enter your admin password to view incoming trips from any device.",
+        lblAdminPass: "Admin Password",
+        unlockAdmin: "Unlock Admin",
+        wrongPass: "Incorrect admin password.",
+        adminPanelTitle: "Incoming Trip Bookings",
+        deletedBtn: "Deleted",
+        changePwBtn: "Change Password",
+        pwBoxTitle: "Update Admin Password",
+        lblCurrentPw: "Current Password",
+        lblNewPw: "New Password",
+        savePwBtn: "Save New Password",
+        pwUpdated: "Admin password updated.",
+        pwWrongCurrent: "Current password is incorrect.",
+        pwEmptyNew: "Please enter a new password.",
+        deletedPageTitle: "Deleted Bookings",
+        backToAdmin: "Back to Bookings",
+        pastDateErr: "Selected date cannot be earlier than today's date.",
+        fillRequiredErr: "Please enter your name, 8-digit WhatsApp number, departure, and destination.",
+        bookingSaved: "Booking recorded and WhatsApp opened for dispatch.",
+        cloudLive: "Live cloud sync active across devices.",
+        cloudLocal: "Local device storage active (connect cloud config for multi-device sync).",
+        statusPending: "Pending",
+        statusAccepted: "Accepted",
+        statusRejected: "Rejected",
+        acceptBtn: "Accept & WhatsApp",
+        rejectBtn: "Reject & WhatsApp",
+        resendClientBtn: "Send Client WhatsApp",
+        hideBtn: "Delete",
+        restoreBtn: "Restore",
+        permDeleteBtn: "Delete Permanently",
+        noBookings: "No bookings yet.",
+        noDeleted: "No deleted bookings.",
+        removeBtn: "Remove"
+      },
+      fr: {
+        brand: "ATEF — Taxi Touristique Tunisie",
+        adminBtn: "Admin",
+        exitBtn: "Quitter",
+        heroTitle: "Réservez Votre Taxi Touristique Privé",
+        heroSubtitle: "Transferts fiables directs et multi-étapes à travers la Tunisie avec itinéraire routier réel.",
+        lblClientName: "Nom complet",
+        lblClientPhone: "Numéro WhatsApp client",
+        lblFlightNumber: "Numéro de vol (optionnel)",
+        lblDate: "Date du trajet (Aujourd'hui ou plus tard)",
+        lblDay: "Jour (1-31)",
+        lblMonth: "Mois (1-12)",
+        lblYear: "Année (2026-2100)",
+        lblTime: "Heure de prise en charge",
+        lblDeparture: "Lieu de départ",
+        lblDestination: "Destination",
+        addStop: "+ Ajouter une étape",
+        stopPlaceholder: "Étape supplémentaire",
+        mapHeading: "Carte d'itinéraire interactive",
+        distancePrefix: "Distance : ",
+        durationPrefix: "Durée estimée : ",
+        modeStandard: "Mode : Séquence standard",
+        modeShortest: "Mode : Plus court chemin automatique (3+ étapes)",
+        submitBooking: "Confirmer et envoyer sur WhatsApp",
+        adminLoginTitle: "Accès Admin",
+        adminLoginDesc: "Entrez le mot de passe admin pour voir les courses depuis tout appareil.",
+        lblAdminPass: "Mot de passe admin",
+        unlockAdmin: "Déverrouiller Admin",
+        wrongPass: "Mot de passe admin incorrect.",
+        adminPanelTitle: "Réservations reçues",
+        deletedBtn: "Supprimées",
+        changePwBtn: "Changer le mot de passe",
+        pwBoxTitle: "Mettre à jour le mot de passe admin",
+        lblCurrentPw: "Mot de passe actuel",
+        lblNewPw: "Nouveau mot de passe",
+        savePwBtn: "Enregistrer le mot de passe",
+        pwUpdated: "Mot de passe mis à jour.",
+        pwWrongCurrent: "Le mot de passe actuel est incorrect.",
+        pwEmptyNew: "Veuillez saisir un nouveau mot de passe.",
+        deletedPageTitle: "Réservations supprimées",
+        backToAdmin: "Retour aux réservations",
+        pastDateErr: "La date choisie ne peut pas être antérieure à aujourd'hui.",
+        fillRequiredErr: "Veuillez saisir votre nom, le numéro WhatsApp à 8 chiffres, le départ et la destination.",
+        bookingSaved: "Réservation enregistrée et WhatsApp ouvert.",
+        cloudLive: "Synchronisation cloud active sur tous les appareils.",
+        cloudLocal: "Stockage local actif sur cet appareil.",
+        statusPending: "En attente",
+        statusAccepted: "Acceptée",
+        statusRejected: "Refusée",
+        acceptBtn: "Accepter & WhatsApp",
+        rejectBtn: "Refuser & WhatsApp",
+        resendClientBtn: "Envoyer WhatsApp client",
+        hideBtn: "Supprimer",
+        restoreBtn: "Restaurer",
+        permDeleteBtn: "Supprimer définitivement",
+        noBookings: "Aucune réservation pour le moment.",
+        noDeleted: "Aucune réservation supprimée.",
+        removeBtn: "Retirer"
+      },
+      ar: {
+        brand: "ATEF — تاكسي سياحي تونس",
+        adminBtn: "الإدارة",
+        exitBtn: "خروج",
+        heroTitle: "احجز سيارة تاكسي سياحية خاصة",
+        heroSubtitle: "تنقلات مريحة ومباشرة أو بعدة محطات في أنحاء تونس مع مسار طرقات حقيقي.",
+        lblClientName: "الاسم الكامل",
+        lblClientPhone: "رقم واتساب الزبون (8 أرقام)",
+        lblDate: "تاريخ الرحلة (اليوم أو تاريخ لاحق)",
+        lblDay: "اليوم (1-31)",
+        lblMonth: "الشهر (1-12)",
+        lblYear: "السنة (2026-2100)",
+        lblTime: "وقت الانطلاق",
+        lblDeparture: "موقع البداية",
+        lblDestination: "الوجهة",
+        addStop: "+ إضافة وجهة",
+        stopPlaceholder: "وجهة إضافية",
+        mapHeading: "خريطة المسار التفاعلية",
+        distancePrefix: "المسافة: ",
+        durationPrefix: "الوقت التقريبي: ",
+        modeStandard: "وضع المسار: ترتيب قياسي",
+        modeShortest: "وضع المسار: أقصر طريق تلقائي (3 محطات أو أكثر)",
+        submitBooking: "تأكيد وإرسال عبر واتساب",
+        adminLoginTitle: "دخول الإدارة",
+        adminLoginDesc: "أدخل كلمة مرور المشرف لمتابعة الطلبات من أي هاتف أو جهاز.",
+        lblAdminPass: "كلمة مرور المشرف",
+        unlockAdmin: "فتح لوحة الإدارة",
+        wrongPass: "كلمة مرور المشرف غير صحيحة.",
+        adminPanelTitle: "طلبات الرحلات الواردة",
+        deletedBtn: "المحذوفات",
+        changePwBtn: "تغيير كلمة المرور",
+        pwBoxTitle: "تحديث كلمة مرور المشرف",
+        lblCurrentPw: "كلمة المرور الحالية",
+        lblNewPw: "كلمة المرور الجديدة",
+        savePwBtn: "حفظ كلمة المرور الجديدة",
+        pwUpdated: "تم تحديث كلمة مرور المشرف.",
+        pwWrongCurrent: "كلمة المرور الحالية غير صحيحة.",
+        pwEmptyNew: "يرجى إدخال كلمة مرور جديدة.",
+        deletedPageTitle: "الطلبات المحذوفة",
+        backToAdmin: "العودة إلى الطلبات",
+        pastDateErr: "لا يمكن اختيار تاريخ أقدم من تاريخ اليوم.",
+        fillRequiredErr: "يرجى إدخال الاسم ورقم واتساب المكوّن من 8 أرقام وموقع البداية والوجهة.",
+        bookingSaved: "تم تسجيل الطلب وفتح واتساب للإرسال.",
+        cloudLive: "المزامنة السحابية الفورية مفعلة بين الأجهزة.",
+        cloudLocal: "التخزين المحلي مفعل على هذا الجهاز.",
+        statusPending: "قيد الانتظار",
+        statusAccepted: "مقبول",
+        statusRejected: "مرفوض",
+        acceptBtn: "قبول وإرسال واتساب",
+        rejectBtn: "رفض وإرسال واتساب",
+        resendClientBtn: "إرسال واتساب للزبون",
+        hideBtn: "حذف",
+        restoreBtn: "استعادة",
+        permDeleteBtn: "حذف نهائي",
+        noBookings: "لا توجد طلبات حالياً.",
+        noDeleted: "لا توجد طلبات محذوفة.",
+        removeBtn: "إزالة"
+      }
+    };
+
+    let currentLang = "en";
+    let currentView = "booking";
+    let isAdminAuthenticated = false;
+    let bookings = [];
+    let extraStops = [];
+    let mapInstance = null;
+    let routeLayer = null;
+    let markersLayer = null;
+    let db = null;
+    let bookingsColRef = null;
+
+    function getTodayParts() {
+      const now = new Date();
+      return {
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+        day: now.getDate()
+      };
+    }
+
+    function daysInMonth(year, month) {
+      return new Date(year, month, 0).getDate();
+    }
+
+    function initDateSelectors() {
+      const today = getTodayParts();
+      const yearEl = document.getElementById("date-year");
+      const monthEl = document.getElementById("date-month");
+      const dayEl = document.getElementById("date-day");
+
+      const minYear = Math.max(2026, today.year);
+      const prevYear = Number(yearEl.value) || minYear;
+      yearEl.innerHTML = "";
+      for (let y = minYear; y <= 2100; y++) {
+        const opt = document.createElement("option");
+        opt.value = String(y);
+        opt.textContent = String(y);
+        yearEl.appendChild(opt);
+      }
+      yearEl.value = String(Math.min(Math.max(prevYear, minYear), 2100));
+      syncMonthAndDayOptions();
+
+      yearEl.addEventListener("change", () => {
+        syncMonthAndDayOptions();
+        validateSelectedDate(false);
+      });
+      monthEl.addEventListener("change", () => {
+        syncDayOptions();
+        validateSelectedDate(false);
+      });
+      dayEl.addEventListener("change", () => {
+        validateSelectedDate(false);
+      });
+    }
+
+    function syncMonthAndDayOptions() {
+      const today = getTodayParts();
+      const yearEl = document.getElementById("date-year");
+      const monthEl = document.getElementById("date-month");
+      const selectedYear = Number(yearEl.value) || Math.max(2026, today.year);
+      const minMonth = selectedYear === today.year ? today.month : 1;
+      const prevMonth = Number(monthEl.value) || minMonth;
+
+      monthEl.innerHTML = "";
+      for (let m = minMonth; m <= 12; m++) {
+        const opt = document.createElement("option");
+        opt.value = String(m);
+        opt.textContent = String(m);
+        monthEl.appendChild(opt);
+      }
+      monthEl.value = String(Math.min(Math.max(prevMonth, minMonth), 12));
+      syncDayOptions();
+    }
+
+    function syncDayOptions() {
+      const today = getTodayParts();
+      const yearEl = document.getElementById("date-year");
+      const monthEl = document.getElementById("date-month");
+      const dayEl = document.getElementById("date-day");
+
+      const y = Number(yearEl.value) || Math.max(2026, today.year);
+      const m = Number(monthEl.value) || 1;
+      const maxD = daysInMonth(y, m);
+      const minD = (y === today.year && m === today.month) ? today.day : 1;
+      const prevD = Number(dayEl.value) || minD;
+
+      dayEl.innerHTML = "";
+      for (let d = minD; d <= maxD; d++) {
+        const opt = document.createElement("option");
+        opt.value = String(d);
+        opt.textContent = String(d);
+        dayEl.appendChild(opt);
+      }
+      dayEl.value = String(Math.min(Math.max(prevD, minD), maxD));
+    }
+
+    function getSelectedDateString() {
+      const y = String(document.getElementById("date-year").value).padStart(4, "0");
+      const m = String(document.getElementById("date-month").value).padStart(2, "0");
+      const d = String(document.getElementById("date-day").value).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function validateSelectedDate(showMsg = true) {
+      const today = getTodayParts();
+      const y = Number(document.getElementById("date-year").value);
+      const m = Number(document.getElementById("date-month").value);
+      const d = Number(document.getElementById("date-day").value);
+
+      const chosen = new Date(y, m - 1, d);
+      const todayMidnight = new Date(today.year, today.month - 1, today.day);
+      const isValid = chosen >= todayMidnight;
+      const statusEl = document.getElementById("booking-status");
+      if (!isValid && showMsg) {
+        statusEl.textContent = I18N[currentLang].pastDateErr;
+        statusEl.className = "status-msg error-text";
+      } else if (isValid && statusEl.textContent === I18N[currentLang].pastDateErr) {
+        statusEl.textContent = "";
+      }
+      return isValid;
+    }
+
+    function initPhoneInputs() {
+      const container = document.getElementById("client-phone-digits");
+      container.innerHTML = "";
+      for (let i = 0; i < 8; i++) {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.inputMode = "numeric";
+        inp.maxLength = 1;
+        inp.className = "digit-input";
+        inp.setAttribute("aria-label", `Digit ${i + 1}`);
+        inp.addEventListener("input", () => {
+          inp.value = inp.value.replace(/\D/g, "").slice(0, 1);
+          if (inp.value && i < 7) {
+            container.children[i + 1].focus();
+          }
+        });
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && !inp.value && i > 0) {
+            container.children[i - 1].focus();
+          }
+        });
+        container.appendChild(inp);
+      }
+    }
+
+    function getClientPhone() {
+      const inputs = Array.from(document.querySelectorAll("#client-phone-digits .digit-input"));
+      return inputs.map((el) => el.value).join("");
+    }
+
+    function clearClientPhone() {
+      document.querySelectorAll("#client-phone-digits .digit-input").forEach((el) => {
+        el.value = "";
+      });
+    }
+
+    function bindAutocomplete(inputEl, menuEl, onSelectExtra) {
+      inputEl.addEventListener("input", () => {
+        const q = inputEl.value.trim().toLowerCase();
+        if (!q) {
+          menuEl.innerHTML = "";
+          menuEl.classList.remove("open");
+          updateMapRoute();
+          return;
+        }
+        const matches = LOCATIONS.filter((loc) => loc.name.toLowerCase().includes(q));
+        if (!matches.length) {
+          menuEl.innerHTML = "";
+          menuEl.classList.remove("open");
+          updateMapRoute();
+          return;
+        }
+        menuEl.innerHTML = matches.map((m) => `<div class="suggestion-item" data-val="${m.name}">${m.name}</div>`).join("");
+        menuEl.classList.add("open");
+        menuEl.querySelectorAll(".suggestion-item").forEach((item) => {
+          item.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            inputEl.value = item.getAttribute("data-val");
+            menuEl.classList.remove("open");
+            if (typeof onSelectExtra === "function") onSelectExtra(inputEl.value);
+            updateMapRoute();
+          });
+        });
+        updateMapRoute();
+      });
+
+      inputEl.addEventListener("blur", () => {
+        setTimeout(() => menuEl.classList.remove("open"), 150);
+      });
+    }
+
+    function renderExtraStops() {
+      const container = document.getElementById("extra-stops-container");
+      container.innerHTML = "";
+      extraStops.forEach((stopVal, idx) => {
+        const row = document.createElement("div");
+        row.className = "extra-stop-row";
+
+        const wrap = document.createElement("div");
+        wrap.className = "field-wrap";
+
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "input-box";
+        inp.value = stopVal;
+        inp.placeholder = I18N[currentLang].stopPlaceholder;
+
+        const menu = document.createElement("div");
+        menu.className = "suggestions-menu";
+
+        bindAutocomplete(inp, menu, (chosen) => {
+          extraStops[idx] = chosen;
+        });
+        inp.addEventListener("input", () => {
+          extraStops[idx] = inp.value;
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger";
+        delBtn.textContent = I18N[currentLang].removeBtn;
+        delBtn.addEventListener("click", () => {
+          extraStops.splice(idx, 1);
+          renderExtraStops();
+          updateMapRoute();
+        });
+
+        wrap.appendChild(inp);
+        wrap.appendChild(menu);
+        row.appendChild(wrap);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function resolveCoords(name) {
+      const clean = (name || "").trim().toLowerCase();
+      if (!clean) return null;
+      const exact = LOCATIONS.find((l) => l.name.toLowerCase() === clean);
+      if (exact) return { name: exact.name, lat: exact.lat, lon: exact.lon };
+      const partial = LOCATIONS.find((l) => l.name.toLowerCase().includes(clean));
+      if (partial) return { name: name.trim(), lat: partial.lat, lon: partial.lon };
+      return null;
+    }
+
+    function haversineKm(a, b) {
+      const R = 6371;
+      const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+      const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+      const x =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((a.lat * Math.PI) / 180) *
+          Math.cos((b.lat * Math.PI) / 180) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
+    function orderStopsShortest(stops) {
+      if (stops.length < 3) return stops;
+      const start = stops[0];
+      const end = stops[stops.length - 1];
+      const middle = stops.slice(1, -1);
+      if (middle.length > 6) return stops;
+
+      function permute(arr) {
+        if (arr.length <= 1) return [arr];
+        const res = [];
+        for (let i = 0; i < arr.length; i++) {
+          const rest = arr.slice(0, i).concat(arr.slice(i + 1));
+          for (const p of permute(rest)) {
+            res.push([arr[i]].concat(p));
+          }
+        }
+        return res;
+      }
+
+      let bestSeq = stops;
+      let bestDist = Infinity;
+      for (const midPerm of permute(middle)) {
+        const candidate = [start, ...midPerm, end];
+        let total = 0;
+        for (let i = 0; i < candidate.length - 1; i++) {
+          total += haversineKm(candidate[i], candidate[i + 1]);
+        }
+        if (total < bestDist) {
+          bestDist = total;
+          bestSeq = candidate;
+        }
+      }
+      return bestSeq;
+    }
+
+    function initMap() {
+      if (mapInstance) return;
+      mapInstance = L.map("route-map").setView([36.8065, 10.1815], 7);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 19
+      }).addTo(mapInstance);
+      markersLayer = L.layerGroup().addTo(mapInstance);
+      routeLayer = L.layerGroup().addTo(mapInstance);
+    }
+
+    async function updateMapRoute() {
+      initMap();
+      markersLayer.clearLayers();
+      routeLayer.clearLayers();
+
+      const dep = resolveCoords(document.getElementById("departure-input").value);
+      const dest = resolveCoords(document.getElementById("destination-input").value);
+      const extras = extraStops.map(resolveCoords).filter(Boolean);
+
+      const rawStops = [];
+      if (dep) rawStops.push(dep);
+      rawStops.push(...extras);
+      if (dest) rawStops.push(dest);
+
+      const modeBadge = document.getElementById("route-mode");
+      const distBadge = document.getElementById("route-distance");
+      const durBadge = document.getElementById("route-duration");
+
+      const orderedStops = rawStops.length >= 3 ? orderStopsShortest(rawStops) : rawStops;
+      modeBadge.textContent = rawStops.length >= 3 ? I18N[currentLang].modeShortest : I18N[currentLang].modeStandard;
+
+      if (!orderedStops.length) {
+        distBadge.textContent = I18N[currentLang].distancePrefix + "—";
+        durBadge.textContent = I18N[currentLang].durationPrefix + "—";
+        return;
+      }
+
+      const bounds = [];
+      orderedStops.forEach((pt, idx) => {
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="pin-marker">${idx + 1}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([pt.lat, pt.lon], { icon })
+          .bindPopup(`${idx + 1}. ${pt.name}`)
+          .addTo(markersLayer);
+        bounds.push([pt.lat, pt.lon]);
+      });
+
+      if (orderedStops.length >= 2) {
+        const coordStr = orderedStops.map((p) => `${p.lon},${p.lat}`).join(";");
+        try {
+          const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.routes && data.routes[0]) {
+              const route = data.routes[0];
+              const latLngs = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+              L.polyline(latLngs, { color: "#E5C16C", weight: 5, opacity: 0.92 }).addTo(routeLayer);
+              const km = (route.distance / 1000).toFixed(1);
+              const mins = Math.max(1, Math.round(route.duration / 60));
+              distBadge.textContent = `${I18N[currentLang].distancePrefix}${km} km`;
+              durBadge.textContent = `${I18N[currentLang].durationPrefix}${mins} min`;
+              mapInstance.fitBounds(L.latLngBounds(bounds).pad(0.2));
+              return;
+            }
+          }
+        } catch (_) {}
+
+        const fallbackPts = orderedStops.map((p) => [p.lat, p.lon]);
+        L.polyline(fallbackPts, { color: "#E5C16C", weight: 4, dashArray: "6 6" }).addTo(routeLayer);
+        let straightKm = 0;
+        for (let i = 0; i < orderedStops.length - 1; i++) {
+          straightKm += haversineKm(orderedStops[i], orderedStops[i + 1]);
+        }
+        const roadEstKm = (straightKm * 1.25).toFixed(1);
+        const estMins = Math.max(1, Math.round((Number(roadEstKm) / 65) * 60));
+        distBadge.textContent = `${I18N[currentLang].distancePrefix}~${roadEstKm} km`;
+        durBadge.textContent = `${I18N[currentLang].durationPrefix}~${estMins} min`;
+      }
+
+      if (bounds.length === 1) {
+        mapInstance.setView(bounds[0], 11);
+      } else if (bounds.length > 1) {
+        mapInstance.fitBounds(L.latLngBounds(bounds).pad(0.2));
+      }
+    }
+
+    function saveLocalBookings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+    }
+
+    function loadLocalBookings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        bookings = raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        bookings = [];
+      }
+    }
+
+    window.__firebase_config = JSON.stringify({
+      apiKey: "AIzaSyCDYTIY7VV-z5GAHxm1NKsTaUPUnNbcMTA",
+      authDomain: "atef-taxi.firebaseapp.com",
+      projectId: "atef-taxi",
+      storageBucket: "atef-taxi.firebasestorage.app",
+      messagingSenderId: "190530514866",
+      appId: "1:190530514866:web:8ebfac91afb2c72f11beab"
+    });
+    window.__app_id = "atef-taxi-tunisia";
+
+    async function initCloudSync() {
+      const statusEl = document.getElementById("cloud-sync-status");
+      const cfgRaw = typeof window.__firebase_config !== "undefined" ? window.__firebase_config : null;
+      if (!cfgRaw) {
+        statusEl.textContent = I18N[currentLang].cloudLocal;
+        return;
+      }
+      try {
+        const cfg = typeof cfgRaw === "string" ? JSON.parse(cfgRaw) : cfgRaw;
+        const appId = typeof window.__app_id !== "undefined" && window.__app_id ? window.__app_id : "atef-taxi-tunisia";
+        const app = initializeApp(cfg);
+        db = getFirestore(app);
+        bookingsColRef = collection(db, "artifacts", appId, "public", "data", "atef_bookings_v1");
+        statusEl.textContent = I18N[currentLang].cloudLive;
+
+        onSnapshot(bookingsColRef, (snap) => {
+          const remoteList = [];
+          snap.forEach((docSnap) => {
+            remoteList.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          remoteList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          bookings = remoteList;
+          saveLocalBookings();
+          renderAdminLists();
+        });
+      } catch (_) {
+        statusEl.textContent = I18N[currentLang].cloudLocal;
+      }
+    }
+
+    async function persistBooking(bookingObj) {
+      const idx = bookings.findIndex((b) => b.id === bookingObj.id);
+      if (idx >= 0) bookings[idx] = bookingObj;
+      else bookings.unshift(bookingObj);
+      saveLocalBookings();
+      renderAdminLists();
+
+      if (db && bookingsColRef) {
+        try {
+          await setDoc(doc(bookingsColRef, bookingObj.id), bookingObj, { merge: true });
+        } catch (err) {
+          console.error("Firestore save error:", err);
+        }
+      }
+    }
+
+    async function patchBooking(id, updates) {
+      const target = bookings.find((b) => b.id === id);
+      if (target) Object.assign(target, updates);
+      saveLocalBookings();
+      renderAdminLists();
+
+      if (db && bookingsColRef) {
+        await updateDoc(doc(bookingsColRef, id), updates);
+      }
+    }
+
+    async function removeBookingPermanently(id) {
+      bookings = bookings.filter((b) => b.id !== id);
+      saveLocalBookings();
+      renderAdminLists();
+
+      if (db && bookingsColRef) {
+        await deleteDoc(doc(bookingsColRef, id));
+      }
+    }
+
+    function openWhatsApp(phoneDigits, message, countryCode = "216") {
+      const cleaned = String(phoneDigits || "").replace(/\D/g, "");
+      const code = String(countryCode || "216").replace(/\D/g, "") || "216";
+      const fullPhone = cleaned.startsWith(code) ? cleaned : `${code}${cleaned}`;
+      const url = `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function formatBookingWhatsApp(b) {
+      const code = b.countryCode || "216";
+      const flightLine = b.flightNumber ? `
+Flight: ${b.flightNumber}` : "";
+      const stopsLine = b.stops && b.stops.length ? `
+Stops: ${b.stops.join(" -> ")}` : "";
+      return `ATEF Taxi Touristique - New Booking
+Name: ${b.clientName}
+WhatsApp: +${code} ${b.clientPhone}${flightLine}
+Date: ${b.date}
+Time: ${b.time}
+From: ${b.departure}
+To: ${b.destination}${stopsLine}`;
+    }
+
+    function formatClientDecisionMessage(b, decision) {
+      if (currentLang === "ar") {
+        return decision === "accepted"
+          ? `مرحباً ${b.clientName}، تم قبول طلب رحلتك مع ATEF تاكسي سياحي بتاريخ ${b.date} الساعة ${b.time} من ${b.departure} إلى ${b.destination}.`
+          : `مرحباً ${b.clientName}، نعتذر، تعذر قبول طلب رحلتك بتاريخ ${b.date} الساعة ${b.time} حالياً.`;
+      }
+      if (currentLang === "fr") {
+        return decision === "accepted"
+          ? `Bonjour ${b.clientName}, votre course avec ATEF Taxi Touristique le ${b.date} à ${b.time} (${b.departure} -> ${b.destination}) est acceptée.`
+          : `Bonjour ${b.clientName}, désolé, votre course prévue le ${b.date} à ${b.time} n'est pas disponible.`;
+      }
+      return decision === "accepted"
+        ? `Hello ${b.clientName}, your booking with ATEF Taxi Touristique on ${b.date} at ${b.time} (${b.departure} -> ${b.destination}) has been accepted.`
+        : `Hello ${b.clientName}, we are sorry, your booking on ${b.date} at ${b.time} could not be accepted.`;
+    }
+
+    function getAdminPassword() {
+      return localStorage.getItem(PW_STORAGE_KEY) || DEFAULT_ADMIN_PW;
+    }
+
+    function setAdminPassword(newPw) {
+      localStorage.setItem(PW_STORAGE_KEY, newPw);
+    }
+
+    function setView(viewName) {
+      currentView = viewName;
+      document.getElementById("booking-view").classList.toggle("hidden", viewName !== "booking");
+      document.getElementById("admin-view").classList.toggle("hidden", viewName !== "admin");
+      document.getElementById("deleted-view").classList.toggle("hidden", viewName !== "deleted");
+
+      const navBtn = document.getElementById("admin-nav-btn");
+      const inAdminArea = viewName === "admin" || viewName === "deleted";
+      navBtn.textContent = inAdminArea ? I18N[currentLang].exitBtn : I18N[currentLang].adminBtn;
+      navBtn.classList.toggle("btn-exit", inAdminArea);
+
+      if (viewName === "booking" && mapInstance) {
+        setTimeout(() => mapInstance.invalidateSize(), 120);
+      }
+      if (inAdminArea && isAdminAuthenticated) {
+        document.getElementById("admin-login-card").classList.add("hidden");
+        document.getElementById("admin-panel").classList.toggle("hidden", viewName !== "admin");
+        renderAdminLists();
+      } else if (viewName === "admin" && !isAdminAuthenticated) {
+        document.getElementById("admin-login-card").classList.remove("hidden");
+        document.getElementById("admin-panel").classList.add("hidden");
+      }
+    }
+
+    function statusLabel(status) {
+      if (status === "accepted") return I18N[currentLang].statusAccepted;
+      if (status === "rejected") return I18N[currentLang].statusRejected;
+      return I18N[currentLang].statusPending;
+    }
+
+    function renderAdminLists() {
+      const activeBookings = bookings.filter((b) => !b.deleted);
+      const deletedBookings = bookings.filter((b) => !!b.deleted);
+      document.getElementById("deleted-count").textContent = String(deletedBookings.length);
+
+      const listEl = document.getElementById("bookings-list");
+      if (!activeBookings.length) {
+        listEl.innerHTML = `<p class="subtitle">${I18N[currentLang].noBookings}</p>`;
+      } else {
+        listEl.innerHTML = activeBookings.map((b) => `
+          <div class="booking-card" data-id="${b.id}">
+            <div class="booking-head">
+              <strong>${b.clientName} (+216 ${b.clientPhone})</strong>
+              <span class="pill">${statusLabel(b.status)}</span>
+            </div>
+            <div><strong>${b.date}</strong> — ${b.time}</div>
+            <div>${b.departure} → ${b.destination}${b.stops && b.stops.length ? ` (${b.stops.join(" → ")})` : ""}</div>
+            <div class="booking-actions">
+              <button type="button" class="btn btn-success act-accept" data-id="${b.id}">${I18N[currentLang].acceptBtn}</button>
+              <button type="button" class="btn btn-danger act-reject" data-id="${b.id}">${I18N[currentLang].rejectBtn}</button>
+              <button type="button" class="btn act-wa-client" data-id="${b.id}">${I18N[currentLang].resendClientBtn}</button>
+              <button type="button" class="btn btn-danger act-hide" data-id="${b.id}">${I18N[currentLang].hideBtn}</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const delEl = document.getElementById("deleted-list");
+      if (!deletedBookings.length) {
+        delEl.innerHTML = `<p class="subtitle">${I18N[currentLang].noDeleted}</p>`;
+      } else {
+        delEl.innerHTML = deletedBookings.map((b) => `
+          <div class="booking-card" data-id="${b.id}">
+            <div class="booking-head">
+              <strong>${b.clientName} (+216 ${b.clientPhone})</strong>
+              <span class="pill">${statusLabel(b.status)}</span>
+            </div>
+            <div>${b.date} — ${b.time} | ${b.departure} → ${b.destination}</div>
+            <div class="booking-actions">
+              <button type="button" class="btn btn-success act-restore" data-id="${b.id}">${I18N[currentLang].restoreBtn}</button>
+              <button type="button" class="btn btn-danger act-perm-del" data-id="${b.id}">${I18N[currentLang].permDeleteBtn}</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      listEl.querySelectorAll(".act-accept").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const b = bookings.find((x) => x.id === btn.dataset.id);
+          if (!b) return;
+          await patchBooking(b.id, { status: "accepted" });
+          openWhatsApp(b.clientPhone, formatClientDecisionMessage(b, "accepted"), b.countryCode || "216");
+        });
+      });
+
+      listEl.querySelectorAll(".act-reject").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const b = bookings.find((x) => x.id === btn.dataset.id);
+          if (!b) return;
+          await patchBooking(b.id, { status: "rejected" });
+          openWhatsApp(b.clientPhone, formatClientDecisionMessage(b, "rejected"), b.countryCode || "216");
+        });
+      });
+
+      listEl.querySelectorAll(".act-wa-client").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const b = bookings.find((x) => x.id === btn.dataset.id);
+          if (!b) return;
+          const mode = b.status === "rejected" ? "rejected" : "accepted";
+          openWhatsApp(b.clientPhone, formatClientDecisionMessage(b, mode), b.countryCode || "216");
+        });
+      });
+
+      listEl.querySelectorAll(".act-hide").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await patchBooking(btn.dataset.id, { deleted: true });
+        });
+      });
+
+      delEl.querySelectorAll(".act-restore").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await patchBooking(btn.dataset.id, { deleted: false });
+        });
+      });
+
+      delEl.querySelectorAll(".act-perm-del").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await removeBookingPermanently(btn.dataset.id);
+        });
+      });
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      const t = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+
+      document.querySelectorAll(".lang-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.lang === lang);
+      });
+
+      document.getElementById("brand-title").textContent = t.brand;
+      document.getElementById("hero-title").textContent = t.heroTitle;
+      document.getElementById("hero-subtitle").textContent = t.heroSubtitle;
+      document.getElementById("lbl-client-name").textContent = t.lblClientName;
+      document.getElementById("lbl-client-phone").textContent = t.lblClientPhone;
+      const flightLbl = document.getElementById("lbl-flight-number");
+      if (flightLbl && t.lblFlightNumber) flightLbl.textContent = t.lblFlightNumber;
+      document.getElementById("lbl-date").textContent = t.lblDate;
+      document.getElementById("lbl-day").textContent = t.lblDay;
+      document.getElementById("lbl-month").textContent = t.lblMonth;
+      document.getElementById("lbl-year").textContent = t.lblYear;
+      document.getElementById("lbl-time").textContent = t.lblTime;
+      document.getElementById("lbl-departure").textContent = t.lblDeparture;
+      document.getElementById("lbl-destination").textContent = t.lblDestination;
+      document.getElementById("add-stop-btn").textContent = t.addStop;
+      document.getElementById("map-heading").textContent = t.mapHeading;
+      document.getElementById("submit-booking-btn").textContent = t.submitBooking;
+      document.getElementById("admin-login-title").textContent = t.adminLoginTitle;
+      document.getElementById("admin-login-desc").textContent = t.adminLoginDesc;
+      document.getElementById("lbl-admin-pass").textContent = t.lblAdminPass;
+      document.getElementById("admin-login-btn").textContent = t.unlockAdmin;
+      document.getElementById("admin-panel-title").textContent = t.adminPanelTitle;
+      document.getElementById("open-deleted-btn").childNodes[0].textContent = t.deletedBtn + " (";
+      document.getElementById("toggle-pw-box-btn").textContent = t.changePwBtn;
+      document.getElementById("pw-box-title").textContent = t.pwBoxTitle;
+      document.getElementById("lbl-current-pw").textContent = t.lblCurrentPw;
+      document.getElementById("lbl-new-pw").textContent = t.lblNewPw;
+      document.getElementById("save-pw-btn").textContent = t.savePwBtn;
+      document.getElementById("deleted-page-title").textContent = t.deletedPageTitle;
+      document.getElementById("back-to-admin-btn").textContent = t.backToAdmin;
+
+      const inAdminArea = currentView === "admin" || currentView === "deleted";
+      const navBtn = document.getElementById("admin-nav-btn");
+      navBtn.textContent = inAdminArea ? t.exitBtn : t.adminBtn;
+
+      renderExtraStops();
+      updateMapRoute();
+      renderAdminLists();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
+      });
+
+      document.getElementById("admin-nav-btn").addEventListener("click", () => {
+        if (currentView === "admin" || currentView === "deleted") {
+          setView("booking");
+        } else {
+          setView("admin");
+        }
+      });
+
+      document.getElementById("add-stop-btn").addEventListener("click", () => {
+        extraStops.push("");
+        renderExtraStops();
+      });
+
+      bindAutocomplete(
+        document.getElementById("departure-input"),
+        document.getElementById("departure-suggestions")
+      );
+      bindAutocomplete(
+        document.getElementById("destination-input"),
+        document.getElementById("destination-suggestions")
+      );
+
+      document.getElementById("booking-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const statusEl = document.getElementById("booking-status");
+        const clientName = document.getElementById("client-name").value.trim();
+        const countryCode = (document.getElementById("client-country-code")?.value || "216").replace(/\D/g, "") || "216";
+        const clientPhone = getClientPhone();
+        const flightNumber = (document.getElementById("flight-number")?.value || "").trim();
+        const departure = document.getElementById("departure-input").value.trim();
+        const destination = document.getElementById("destination-input").value.trim();
+        const time = document.getElementById("trip-time").value || "09:00";
+        const stops = extraStops.map((s) => s.trim()).filter(Boolean);
+
+        if (!validateSelectedDate(true)) return;
+        if (!clientName || clientPhone.length < 6 || !departure || !destination) {
+          statusEl.textContent = I18N[currentLang].fillRequiredErr;
+          statusEl.className = "status-msg error-text";
+          return;
+        }
+
+        const record = {
+          id: `bkg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          clientName,
+          countryCode,
+          clientPhone,
+          flightNumber,
+          date: getSelectedDateString(),
+          time,
+          departure,
+          destination,
+          stops,
+          status: "pending",
+          deleted: false,
+          createdAt: Date.now()
+        };
+
+        const waMsg = formatBookingWhatsApp(record);
+        const waUrl = `https://wa.me/${WHATSAPP_DISPATCH_PHONE}?text=${encodeURIComponent(waMsg)}`;
+
+        persistBooking(record).catch((err) => console.error("Cloud sync error:", err));
+
+        document.getElementById("client-name").value = "";
+        const flightEl = document.getElementById("flight-number");
+        if (flightEl) flightEl.value = "";
+        const ccEl = document.getElementById("client-country-code");
+        if (ccEl) ccEl.value = "216";
+        clearClientPhone();
+        document.getElementById("departure-input").value = "";
+        document.getElementById("destination-input").value = "";
+        document.getElementById("trip-time").value = "09:00";
+        extraStops = [];
+        renderExtraStops();
+        updateMapRoute();
+
+        statusEl.textContent = I18N[currentLang].bookingSaved;
+        statusEl.className = "status-msg success-text";
+
+        const link = document.createElement("a");
+        link.href = waUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      });
+
+      document.getElementById("toggle-admin-pw-eye").addEventListener("click", () => {
+        const pwInput = document.getElementById("admin-pass-input");
+        const closedSvg = document.getElementById("eye-closed-svg");
+        const openSvg = document.getElementById("eye-open-svg");
+        const showPw = pwInput.type === "password";
+        pwInput.type = showPw ? "text" : "password";
+        closedSvg.classList.toggle("hidden", showPw);
+        openSvg.classList.toggle("hidden", !showPw);
+      });
+
+      document.getElementById("admin-login-btn").addEventListener("click", () => {
+        const entered = document.getElementById("admin-pass-input").value;
+        const msgEl = document.getElementById("admin-login-msg");
+        if (entered === getAdminPassword()) {
+          isAdminAuthenticated = true;
+          msgEl.textContent = "";
+          document.getElementById("admin-pass-input").value = "";
+          setView("admin");
+        } else {
+          msgEl.textContent = I18N[currentLang].wrongPass;
+          msgEl.className = "status-msg error-text";
+        }
+      });
+
+      document.getElementById("open-deleted-btn").addEventListener("click", () => {
+        setView("deleted");
+      });
+
+      document.getElementById("back-to-admin-btn").addEventListener("click", () => {
+        setView("admin");
+      });
+
+      document.getElementById("toggle-pw-box-btn").addEventListener("click", () => {
+        document.getElementById("password-change-box").classList.toggle("hidden");
+      });
+
+      document.getElementById("save-pw-btn").addEventListener("click", () => {
+        const cur = document.getElementById("current-pw-input").value;
+        const nw = document.getElementById("new-pw-input").value.trim();
+        const msg = document.getElementById("pw-status-msg");
+        if (cur !== getAdminPassword()) {
+          msg.textContent = I18N[currentLang].pwWrongCurrent;
+          msg.className = "status-msg error-text";
+          return;
+        }
+        if (!nw) {
+          msg.textContent = I18N[currentLang].pwEmptyNew;
+          msg.className = "status-msg error-text";
+          return;
+        }
+        setAdminPassword(nw);
+        document.getElementById("current-pw-input").value = "";
+        document.getElementById("new-pw-input").value = "";
+        msg.textContent = I18N[currentLang].pwUpdated;
+        msg.className = "status-msg success-text";
+      });
+    }
+
+    loadLocalBookings();
+    initDateSelectors();
+    initPhoneInputs();
+    bindEvents();
+    applyLanguage("en");
+    initMap();
+    initCloudSync();
+  </script>
+</body>
+</html>
